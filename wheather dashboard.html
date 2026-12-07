@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Real-Time Weather Dashboard</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: linear-gradient(135deg, #141e30, #243b55);
+    color: white;
+    min-height: 100vh;
+    padding: 30px 15px;
+}
+
+.container {
+    max-width: 1000px;
+    margin: auto;
+}
+
+h1 {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.search-box {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 30px;
+}
+
+input {
+    padding: 13px;
+    width: 65%;
+    max-width: 350px;
+    border: none;
+    border-radius: 8px;
+    outline: none;
+    font-size: 16px;
+}
+
+button {
+    padding: 13px 20px;
+    background: #00c6ff;
+    color: #102033;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+button:hover {
+    background: #00a3d9;
+}
+
+.weather-card {
+    background: rgba(255,255,255,0.12);
+    padding: 30px;
+    border-radius: 18px;
+    text-align: center;
+    backdrop-filter: blur(10px);
+    margin-bottom: 25px;
+}
+
+.city {
+    font-size: 28px;
+    margin-bottom: 10px;
+}
+
+.weather-icon {
+    font-size: 65px;
+    margin: 15px;
+}
+
+.temperature {
+    font-size: 55px;
+    font-weight: bold;
+}
+
+.description {
+    font-size: 20px;
+    margin: 10px;
+    text-transform: capitalize;
+}
+
+.details {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+    margin-top: 25px;
+}
+
+.detail-box {
+    background: rgba(255,255,255,0.12);
+    padding: 20px;
+    border-radius: 12px;
+}
+
+.detail-box h3 {
+    font-size: 15px;
+    margin-bottom: 10px;
+    color: #b8eaff;
+}
+
+.detail-box p {
+    font-size: 21px;
+    font-weight: bold;
+}
+
+.forecast-title {
+    margin: 25px 0 15px;
+}
+
+.forecast {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 10px;
+}
+
+.forecast-day {
+    background: rgba(255,255,255,0.12);
+    padding: 15px 5px;
+    text-align: center;
+    border-radius: 12px;
+}
+
+.forecast-day .icon {
+    font-size: 25px;
+    margin: 10px 0;
+}
+
+.forecast-day p {
+    font-size: 13px;
+    margin: 5px 0;
+}
+
+.status {
+    text-align: center;
+    margin: 15px;
+    color: #b8eaff;
+}
+
+@media(max-width: 650px) {
+    .details {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .forecast {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .temperature {
+        font-size: 42px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>🌦️ Weather Dashboard</h1>
+
+    <div class="search-box">
+        <input
+            type="text"
+            id="cityInput"
+            placeholder="Enter city name..."
+            value="Vijayawada"
+        >
+        <button onclick="getWeather()">Search</button>
+    </div>
+
+    <p class="status" id="status">Loading weather data...</p>
+
+    <div class="weather-card">
+
+        <h2 class="city" id="city">--</h2>
+
+        <div class="weather-icon" id="weatherIcon">🌤️</div>
+
+        <div class="temperature" id="temperature">--°C</div>
+
+        <div class="description" id="description">Loading...</div>
+
+        <div class="details">
+
+            <div class="detail-box">
+                <h3>🌡️ Feels Like</h3>
+                <p id="feelsLike">--°C</p>
+            </div>
+
+            <div class="detail-box">
+                <h3>💧 Humidity</h3>
+                <p id="humidity">--%</p>
+            </div>
+
+            <div class="detail-box">
+                <h3>💨 Wind Speed</h3>
+                <p id="wind">-- km/h</p>
+            </div>
+
+        </div>
+
+    </div>
+
+    <h2 class="forecast-title">📅 7-Day Forecast</h2>
+
+    <div class="forecast" id="forecast"></div>
+
+    <p class="status" id="updated"></p>
+
+</div>
+
+<script>
+
+// Convert weather codes into descriptions and icons
+function getWeatherInfo(code) {
+
+    const weather = {
+        0: ["Clear Sky", "☀️"],
+        1: ["Mainly Clear", "🌤️"],
+        2: ["Partly Cloudy", "⛅"],
+        3: ["Overcast", "☁️"],
+        45: ["Foggy", "🌫️"],
+        48: ["Foggy", "🌫️"],
+        51: ["Light Drizzle", "🌦️"],
+        53: ["Drizzle", "🌦️"],
+        55: ["Heavy Drizzle", "🌧️"],
+        61: ["Light Rain", "🌧️"],
+        63: ["Moderate Rain", "🌧️"],
+        65: ["Heavy Rain", "🌧️"],
+        71: ["Light Snow", "🌨️"],
+        73: ["Snow", "❄️"],
+        75: ["Heavy Snow", "❄️"],
+        80: ["Rain Showers", "🌦️"],
+        81: ["Rain Showers", "🌧️"],
+        82: ["Heavy Showers", "⛈️"],
+        95: ["Thunderstorm", "⛈️"],
+        96: ["Thunderstorm with Hail", "⛈️"],
+        99: ["Severe Thunderstorm", "⛈️"]
+    };
+
+    return weather[code] || ["Unknown Weather", "🌡️"];
+}
+
+
+// Get city coordinates using Geocoding API
+async function getCoordinates(cityName) {
+
+    const url =
+        `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityName)}&count=1&language=en&format=json`;
+
+    const response = await fetch(url);
+
+    if (!response.ok) {
+        throw new Error("Unable to find city.");
+    }
+
+    const data = await response.json();
+
+    if (!data.results || data.results.length === 0) {
+        throw new Error("City not found. Try another city.");
+    }
+
+    return data.results[0];
+}
+
+
+// Fetch weather data
+async function getWeather() {
+
+    const cityName =
+        document.getElementById("cityInput").value.trim();
+
+    if (!cityName) {
+        document.getElementById("status").innerText =
+            "Please enter a city name.";
+        return;
+    }
+
+    const status = document.getElementById("status");
+
+    status.innerText = "Fetching latest weather data...";
+
+    try {
+
+        // Step 1: Get coordinates
+        const location = await getCoordinates(cityName);
+
+        const latitude = location.latitude;
+        const longitude = location.longitude;
+
+        // Step 2: Fetch weather JSON
+        const url =
+            `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=7`;
+
+        const response = await fetch(url);
+
+        if (!response.ok) {
+            throw new Error("Weather API request failed.");
+        }
+
+        const data = await response.json();
+
+        // Step 3: Process current weather
+        const current = data.current;
+
+        const info = getWeatherInfo(current.weather_code);
+
+        document.getElementById("city").innerText =
+            location.name + ", " + location.country;
+
+        document.getElementById("weatherIcon").innerText =
+            info[1];
+
+        document.getElementById("temperature").innerText =
+            Math.round(current.temperature_2m) + "°C";
+
+        document.getElementById("description").innerText =
+            info[0];
+
+        document.getElementById("feelsLike").innerText =
+            Math.round(current.apparent_temperature) + "°C";
+
+        document.getElementById("humidity").innerText =
+            current.relative_humidity_2m + "%";
+
+        document.getElementById("wind").innerText =
+            current.wind_speed_10m + " km/h";
+
+        // Step 4: Display 7-day forecast
+        const daily = data.daily;
+
+        const forecastContainer =
+            document.getElementById("forecast");
+
+        forecastContainer.innerHTML = "";
+
+        daily.time.forEach((date, index) => {
+
+            const forecastInfo =
+                getWeatherInfo(daily.weather_code[index]);
+
+            const day = new Date(date + "T00:00:00")
+                .toLocaleDateString("en-US", {
+                    weekday: "short"
+                });
+
+            const card = document.createElement("div");
+
+            card.className = "forecast-day";
+
+            card.innerHTML = `
+                <h3>${day}</h3>
+                <div class="icon">${forecastInfo[1]}</div>
+                <p>${forecastInfo[0]}</p>
+                <p>Max: ${Math.round(
+                    daily.temperature_2m_max[index]
+                )}°C</p>
+                <p>Min: ${Math.round(
+                    daily.temperature_2m_min[index]
+                )}°C</p>
+            `;
+
+            forecastContainer.appendChild(card);
+
+        });
+
+        status.innerText = "Weather data loaded successfully!";
+
+        document.getElementById("updated").innerText =
+            "Last updated: " +
+            new Date().toLocaleTimeString();
+
+    }
+
+    catch (error) {
+
+        status.innerText = "⚠️ " + error.message;
+
+        console.error("Weather Error:", error);
+
+    }
+
+}
+
+
+// Search on Enter key
+document.getElementById("cityInput")
+    .addEventListener("keypress", function(event) {
+
+        if (event.key === "Enter") {
+            getWeather();
+        }
+
+    });
+
+
+// Automatically refresh every 5 minutes
+getWeather();
+
+setInterval(getWeather, 5 * 60 * 1000);
+
+</script>
+
+</body>
+</html>
